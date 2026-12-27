@@ -18,6 +18,10 @@ if [ -z "$1" ]; then
     exit 1
 fi
 
+if [ -n "${INTEROP_CALLS:-}" ]; then
+    printf '@launched\tprograms.stdout\n' > "${INTEROP_CALLS}"
+fi
+
 cd "$1" || exit 1
 
 # -i also compiles the modules in the folder that main.d imports.
