@@ -1,0 +1,11 @@
+@launched	programs.stdout	programs.stdout_per_line
+program_started	0
+@stdout_written	13	steps: 2 [1, 2]\n
+move	14
+@stdout_written	7	greeting D\n
+@stdout_written	15	Hello, D\n
+@stdout_written	16	50%\n
+@stdout_written	17	1 and two\n
+@stdout_written	18	a\ttab\n
+@stdout_written	19	\n
+@stdout_written	20	[2, 4, 6]\n
