@@ -68,10 +68,14 @@ After `main.d` builds, `bin/build-program.sh` builds a traced copy of it in `.wo
 `tools/instrument.d` makes the copy with DMD's own parser, which the image builds with `tools/build.sh` from the source in DMD's release.
 It adds calls to `program/worlds_trace.d` inside each line, so every statement keeps its line, in stack traces as well.
 
-- Each function gets a frame. Before each statement, the copy checks each variable in scope, sends `@variable_changed` for any that changed since the last line, and sends `@line_started`.
-- A function's parameters are sent on its first line. After each declaration, a `scope(exit)` sends the variable's last change when its block ends, which covers a function's last line.
-- A `foreach` or `for` line is sent each time the loop goes round, with the loop's variables. Each loop body ends with a check, so a change made by its last line comes before the loop's condition runs again.
-- Values are D's `format("%s")`, with strings and characters quoted, cut at 200 characters. Ranges other than arrays, and functions, aren't sent, because formatting a range runs its code.
+- Each function gets a frame.
+  Before each statement, the copy checks each variable in scope, sends `@variable_changed` for any that changed since the last line, and sends `@line_started`.
+- A function's parameters are sent on its first line.
+  After each declaration, a `scope(exit)` sends the variable's last change when its block ends, which covers a function's last line.
+- A `foreach` or `for` line is sent each time the loop goes round, with the loop's variables.
+  Each loop body ends with a check, so a change made by its last line comes before the loop's condition runs again.
+- Values are D's `format("%s")`, with strings and characters quoted, cut at 200 characters.
+  Ranges other than arrays, and functions, aren't sent, because formatting a range runs its code.
 - The calls sit in `debug(worlds)` blocks and behind `__ctfe`, so they work in `pure`, `nothrow`, `@nogc` and `@safe` functions, and stay out of code that runs while compiling.
 - After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
 
