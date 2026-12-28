@@ -58,9 +58,21 @@ The caller sets `INTEROP_CALLS` and `INTEROP_REPLIES` to the paths of two named 
 The program inherits them, and its library uses them to send each call to the caller and read the reply.
 The program's output, error output and exit code are its own.
 
-`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's feature: `@launched`, then `programs.stdout`, separated by tabs.
+`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `programs.stdout` and `programs.structured_errors`, separated by tabs.
 
 `./bin/run-tests-in-docker.sh` also runs `bin/run-program-tests.sh`, which builds and runs the programs in `program-tests/` with a stand-in for the caller.
+
+### Errors as events
+
+If `main.d` doesn't compile, `bin/build-program.sh` sends `@error_raised` on the calls pipe for each of the compiler's errors, with the line, `file`, `start_column` and `raw`.
+It runs `dmd` a second time with `-vcolumns` to get the columns, so the build's own output stays as it was, and `bin/compile-errors.awk` reads that output.
+If DMD's own parser can't parse `main.d`, the error is a `syntax` error and only the first one is sent. Otherwise every error is a `compile` error.
+The parser is `tools/syntax_check.d`, which the image builds with `tools/build.sh` from the source in DMD's release.
+
+Every program is linked with `program/worlds_errors.d` and `-L--wrap=_d_run_main`, so the student's `main` runs inside a `try`.
+If an exception escapes `main`, the program sends `@error_raised` with the kind `runtime`, the exception's type and message, and one `@error_frame_added` for each place in `main.d` in its stack.
+It then throws the exception again, so the stack trace and the exit code are as before.
+A read through `null` throws a `NullPointerError`, through druntime's `registerMemoryErrorHandler`.
 
 [test-runners]: https://github.com/exercism/docs/tree/main/building/tooling/test-runners
 [golden]: https://ro-che.info/articles/2017-12-04-golden-tests
