@@ -66,7 +66,8 @@ The program's output, error output and exit code are its own.
 
 If `main.d` doesn't compile, `bin/build-program.sh` sends `@error_raised` on the calls pipe for each of the compiler's errors, with the line, `file`, `start_column` and `raw`.
 It runs `dmd` a second time with `-vcolumns` to get the columns, so the build's own output stays as it was, and `bin/compile-errors.awk` reads that output.
-If DMD's own parser can't parse `main.d`, the error is a `syntax` error and only the first one is sent. Otherwise every error is a `compile` error.
+If DMD's own parser can't parse `main.d`, the error is a `syntax` error and only the first one is sent.
+Otherwise every error is a `compile` error.
 The parser is `tools/syntax_check.d`, which the image builds with `tools/build.sh` from the source in DMD's release.
 
 Every program is linked with `program/worlds_errors.d` and `-L--wrap=_d_run_main`, so the student's `main` runs inside a `try`.
