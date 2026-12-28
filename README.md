@@ -58,9 +58,17 @@ The caller sets `INTEROP_CALLS` and `INTEROP_REPLIES` to the paths of two named 
 The program inherits them, and its library uses them to send each call to the caller and read the reply.
 The program's output, error output and exit code are its own.
 
-`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's feature: `@launched`, then `programs.stdout`, separated by tabs.
+`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `programs.stdout` and `programs.stdout_per_line`, separated by tabs.
 
 `./bin/run-tests-in-docker.sh` also runs `bin/run-program-tests.sh`, which builds and runs the programs in `program-tests/` with a stand-in for the caller.
+
+### Prints with their lines
+
+After `main.d` builds, `bin/build-program.sh` builds a copy of it in `.worlds-stdout/` that imports `program/worlds_stdio.d` in place of `std.stdio`.
+That module re-exports `std.stdio`, and its own `write`, `writeln`, `writef` and `writefln` take the line that called them as a template parameter (`int line = __LINE__`).
+Each print in `main.d` sends `@stdout_written` with its line and text on the calls pipe, in place of writing to stdout.
+Writes that bypass those functions, such as `stdout.writeln` or `std.stdio.writeln`, reach stdout with no line.
+If the copy doesn't build, the plain program stays, and `bin/run-program.sh` leaves `programs.stdout_per_line` out of `@launched`.
 
 [test-runners]: https://github.com/exercism/docs/tree/main/building/tooling/test-runners
 [golden]: https://ro-che.info/articles/2017-12-04-golden-tests
