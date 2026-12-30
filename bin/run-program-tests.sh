@@ -76,12 +76,12 @@ check "maze: output" "$(cat "${work_dir}/output")" "Finished"
 
 echo "maze: a failed call stops the program"
 run_program 'error\tYou walked into a wall'
-check "maze, failed call: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched programs.stdout,program_started 0,move 6,"
+check "maze, failed call: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched programs.stdout programs.executed_lines,program_started 0,@line_started 6,move 6,"
 check "maze, failed call: exit code" "${program_exit_code}" 1
 
 echo "maze: a done reply ends the program"
 run_program 'done'
-check "maze, done: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched programs.stdout,program_started 0,move 6,"
+check "maze, done: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched programs.stdout programs.executed_lines,program_started 0,@line_started 6,move 6,"
 check "maze, done: exit code" "${program_exit_code}" 0
 
 echo "does-not-compile: the compiler's error and exit code come back from the build"
@@ -100,6 +100,32 @@ grep -q "Run bin/build-program.sh first" "${work_dir}/output" || {
     echo "does-not-compile: the output doesn't say that the program wasn't built"
     exit_code=1
 }
+
+echo "variables: the traced program sends the lines that run and the values they set"
+build_program program-tests/variables
+check "variables: build exit code" "${build_exit_code}" 0
+run_program 'ok\ttrue'
+diff "${work_dir}/received" program-tests/variables/expected_calls.txt || exit_code=1
+
+echo "many-lines: the tracer stops after 10,000 lines"
+build_program program-tests/many-lines
+run_program 'ok'
+check "many-lines: lines" "$(grep -c '^@line_started' "${work_dir}/received")" 10000
+check "many-lines: stopped" "$(grep '^@lines_stopped' "${work_dir}/received")" "$(printf '@lines_stopped\t7')"
+check "many-lines: last call" "$(tail -1 "${work_dir}/received")" "$(printf 'turn_left\t8')"
+
+echo "does-not-trace: a program whose traced copy doesn't build runs untraced"
+build_program program-tests/does-not-trace
+check "does-not-trace: build exit code" "${build_exit_code}" 0
+run_program 'ok'
+check "does-not-trace: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched programs.stdout,program_started 0,move 8,"
+
+echo "deprecation: the build shows the compiler's messages about main.d as the student wrote it"
+build_program program-tests/deprecation
+check "deprecation: build exit code" "${build_exit_code}" 0
+diff "${work_dir}/build-output" program-tests/deprecation/expected_output.txt || exit_code=1
+run_program 'ok'
+check "deprecation: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched programs.stdout programs.executed_lines,program_started 0,@line_started 11,@variable_changed 11 steps 1,@line_started 12,@line_started 6,move 6,"
 
 rm -r "${work_dir}"
 exit ${exit_code}

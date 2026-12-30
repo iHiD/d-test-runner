@@ -1,3 +1,4 @@
 tests/**/results.json
 tests/**/.dub/
 tests/**/*-library
+tools/bin/

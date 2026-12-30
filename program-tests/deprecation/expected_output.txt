@@ -1,0 +1,6 @@
+main.d(12): Deprecation: function `main.step` is deprecated - use move
+    step();
+        ^
+main.d(4):        `step` is declared here
+void step()
+     ^
