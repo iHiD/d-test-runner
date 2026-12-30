@@ -1,4 +1,4 @@
-@launched	programs.stdout	programs.stdout_per_line
+@launched	programs.stdout	programs.stdout_per_line	programs.executed_lines	programs.structured_errors
 program_started	0
 @stdout_written	13	steps: 2 [1, 2]\n
 move	14

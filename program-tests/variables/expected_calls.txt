@@ -1,0 +1,26 @@
+@launched	programs.stdout	programs.stdout_per_line	programs.executed_lines	programs.structured_errors
+program_started	0
+@line_started	16
+@line_started	5
+@variable_changed	5	steps	2
+@variable_changed	5	walked	0
+@line_started	6
+can_move	6
+@line_started	8
+move	8
+@line_started	9
+@variable_changed	9	walked	1
+can_move	6
+@line_started	8
+move	8
+@line_started	9
+@variable_changed	9	walked	2
+can_move	6
+@line_started	11
+@variable_changed	16	walked	2
+@line_started	17
+@variable_changed	17	turns	[]
+@line_started	18
+@variable_changed	18	turns	["left"]
+@line_started	19
+turn_left	19
