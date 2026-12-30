@@ -7,3 +7,4 @@ program-tests/
 .gitattributes
 .dockerignore
 Dockerfile
+tools/bin/
