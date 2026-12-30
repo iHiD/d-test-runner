@@ -31,8 +31,11 @@ cd "$1" || exit 1
 # -i also compiles the modules in the folder that main.d imports.
 # -g lets an uncaught exception's stack trace name the lines of main.d.
 # program/worlds_errors.d takes over the call to _d_run_main, so it can send
-# an uncaught exception as @error_raised.
-output=$(dmd -i -g -of=program main.d "${runner_dir}/program/worlds_errors.d" -L--wrap=_d_run_main 2>&1)
+# an uncaught exception as @error_raised. The image compiles it once, into
+# tools/bin/worlds_errors.o, so each build only links it.
+errors_module=("${runner_dir}/tools/bin/worlds_errors.o" -L--wrap=_d_run_main)
+[ -f "${errors_module[0]}" ] || errors_module[0]="${runner_dir}/program/worlds_errors.d"
+output=$(dmd -i -g -of=program main.d "${errors_module[@]}" 2>&1)
 status=$?
 [ -n "${output}" ] && printf '%s\n' "${output}"
 if [ "${status}" -eq 0 ] || [ -z "${INTEROP_CALLS:-}" ]; then

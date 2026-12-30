@@ -71,6 +71,7 @@ Otherwise every error is a `compile` error.
 The parser is `tools/syntax_check.d`, which the image builds with `tools/build.sh` from the source in DMD's release.
 
 Every program is linked with `program/worlds_errors.d` and `-L--wrap=_d_run_main`, so the student's `main` runs inside a `try`.
+The image compiles `program/worlds_errors.d` once, into `tools/bin/worlds_errors.o`, so each build only links it.
 If an exception escapes `main`, the program sends `@error_raised` with the kind `runtime`, the exception's type and message, and one `@error_frame_added` for each place in `main.d` in its stack.
 It then throws the exception again, so the stack trace and the exit code are as before.
 A read through `null` throws a `NullPointerError`, through druntime's `registerMemoryErrorHandler`.

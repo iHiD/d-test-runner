@@ -37,4 +37,7 @@ RUN printf '%s\n' \
 
 WORKDIR /opt/test-runner
 COPY . .
+# bin/build-program.sh links every program with program/worlds_errors.d.
+# Compiling it once here saves compiling it in each build.
+RUN dmd -c -g -of=tools/bin/worlds_errors.o program/worlds_errors.d
 ENTRYPOINT ["/opt/test-runner/bin/run.sh"]
