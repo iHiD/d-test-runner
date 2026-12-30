@@ -120,5 +120,12 @@ check "does-not-trace: build exit code" "${build_exit_code}" 0
 run_program 'ok'
 check "does-not-trace: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched programs.stdout,program_started 0,move 8,"
 
+echo "deprecation: the build shows the compiler's messages about main.d as the student wrote it"
+build_program program-tests/deprecation
+check "deprecation: build exit code" "${build_exit_code}" 0
+diff "${work_dir}/build-output" program-tests/deprecation/expected_output.txt || exit_code=1
+run_program 'ok'
+check "deprecation: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched programs.stdout programs.executed_lines,program_started 0,@line_started 11,@variable_changed 11 steps 1,@line_started 12,@line_started 6,move 6,"
+
 rm -r "${work_dir}"
 exit ${exit_code}

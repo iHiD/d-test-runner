@@ -11,6 +11,8 @@ COPY tools /opt/test-runner/tools
 #
 # dmd only uses gcc as a linker driver, so skip the C compiler proper
 # (cc1), the LTO compiler and the sanitizer runtimes.
+# bin/build-program.sh links the traced copy of a program with gold
+# (binutils-gold), which links it about twice as fast as the default linker.
 RUN printf '%s\n' \
         'path-exclude=/usr/libexec/gcc/*/cc1' \
         'path-exclude=/usr/libexec/gcc/*/lto1' \
@@ -19,7 +21,7 @@ RUN printf '%s\n' \
         > /etc/dpkg/dpkg.cfg.d/exclude-unused-gcc && \
     apt-get update && \
     apt-get install --yes --no-install-recommends \
-        ca-certificates curl gcc gpg jq libc6-dev xz-utils && \
+        binutils-gold ca-certificates curl gcc gpg jq libc6-dev xz-utils && \
     curl -fsSL https://dlang.org/install.sh -o /tmp/install.sh && \
     bash /tmp/install.sh -p /opt/dlang install "dmd-${DMD_VERSION}" && \
     rm /tmp/install.sh && \

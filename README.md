@@ -64,7 +64,7 @@ The program's output, error output and exit code are its own.
 
 ### Lines and the values they set
 
-After `main.d` builds, `bin/build-program.sh` builds a traced copy of it in `.worlds-trace/`, with `-debug=worlds`.
+`bin/build-program.sh` builds a traced copy of `main.d` in `.worlds-trace/`, with `-debug=worlds`, and links it with gold, which links it about twice as fast as the default linker.
 `tools/instrument.d` makes the copy with DMD's own parser, which the image builds with `tools/build.sh` from the source in DMD's release.
 It adds calls to `program/worlds_trace.d` inside each line, so every statement keeps its line, in stack traces as well.
 
@@ -79,7 +79,10 @@ It adds calls to `program/worlds_trace.d` inside each line, so every statement k
 - The calls sit in `debug(worlds)` blocks and behind `__ctfe`, so they work in `pure`, `nothrow`, `@nogc` and `@safe` functions, and stay out of code that runs while compiling.
 - After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
 
-If the copy doesn't build, the plain program stays, and `bin/run-program.sh` leaves `programs.executed_lines` out of `@launched`.
+Most programs build, so the copy is built first, and most builds compile once.
+If the copy's build prints anything, such as a deprecation, `main.d` is built too and its output is shown in place of the copy's, so the messages show the student's own lines.
+If the copy doesn't build, `main.d` is built as the student wrote it, so its errors describe the student's code.
+If `main.d` then builds, the plain program stays, and `bin/run-program.sh` leaves `programs.executed_lines` out of `@launched`.
 Only `main.d` is traced. Unit tests, invariants and module constructors aren't.
 
 [test-runners]: https://github.com/exercism/docs/tree/main/building/tooling/test-runners
