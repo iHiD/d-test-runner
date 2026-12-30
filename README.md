@@ -58,17 +58,55 @@ The caller sets `INTEROP_CALLS` and `INTEROP_REPLIES` to the paths of two named 
 The program inherits them, and its library uses them to send each call to the caller and read the reply.
 The program's output, error output and exit code are its own.
 
-`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `programs.stdout` and `programs.stdout_per_line`, separated by tabs.
+`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `programs.stdout`, `programs.stdout_per_line`, `programs.executed_lines` and `programs.structured_errors`, separated by tabs.
 
 `./bin/run-tests-in-docker.sh` also runs `bin/run-program-tests.sh`, which builds and runs the programs in `program-tests/` with a stand-in for the caller.
 
+### Errors as events
+
+If `main.d` doesn't compile, `bin/build-program.sh` sends `@error_raised` on the calls pipe for each of the compiler's errors, with the line, `file`, `start_column` and `raw`.
+It runs `dmd` a second time with `-vcolumns` to get the columns, so the build's own output stays as it was, and `bin/compile-errors.awk` reads that output.
+If DMD's own parser can't parse `main.d`, the error is a `syntax` error and only the first one is sent.
+Otherwise every error is a `compile` error.
+The parser is `tools/syntax_check.d`, which the image builds with `tools/build.sh` from the source in DMD's release.
+
+Every program is linked with `program/worlds_errors.d` and `-L--wrap=_d_run_main`, so the student's `main` runs inside a `try`.
+The image compiles `program/worlds_errors.d` once, into `tools/bin/worlds_errors.o`, so each build only links it.
+If an exception escapes `main`, the program sends `@error_raised` with the kind `runtime`, the exception's type and message, and one `@error_frame_added` for each place in `main.d` in its stack.
+It then throws the exception again, so the stack trace and the exit code are as before.
+A read through `null` throws a `NullPointerError`, through druntime's `registerMemoryErrorHandler`.
+
 ### Prints with their lines
 
-After `main.d` builds, `bin/build-program.sh` builds a copy of it in `.worlds-stdout/` that imports `program/worlds_stdio.d` in place of `std.stdio`.
+If the traced copy below doesn't build but `main.d` does, `bin/build-program.sh` builds a copy of it in `.worlds-stdout/` that imports `program/worlds_stdio.d` in place of `std.stdio`.
 That module re-exports `std.stdio`, and its own `write`, `writeln`, `writef` and `writefln` take the line that called them as a template parameter (`int line = __LINE__`).
 Each print in `main.d` sends `@stdout_written` with its line and text on the calls pipe, in place of writing to stdout.
 Writes that bypass those functions, such as `stdout.writeln` or `std.stdio.writeln`, reach stdout with no line.
 If the copy doesn't build, the plain program stays, and `bin/run-program.sh` leaves `programs.stdout_per_line` out of `@launched`.
+
+### Lines and the values they set
+
+`bin/build-program.sh` builds a traced copy of `main.d` in `.worlds-trace/`, with `-debug=worlds`, and links it with gold, which links it about twice as fast as the default linker.
+`tools/instrument.d` makes the copy with DMD's own parser, which the image builds with `tools/build.sh` from the source in DMD's release.
+It adds calls to `program/worlds_trace.d` inside each line, so every statement keeps its line, in stack traces as well.
+
+- Each function gets a frame.
+  Before each statement, the copy checks each variable in scope, sends `@variable_changed` for any that changed since the last line, and sends `@line_started`.
+- A function's parameters are sent on its first line.
+  After each declaration, a `scope(exit)` sends the variable's last change when its block ends, which covers a function's last line.
+- A `foreach` or `for` line is sent each time the loop goes round, with the loop's variables.
+  Each loop body ends with a check, so a change made by its last line comes before the loop's condition runs again.
+- Values are D's `format("%s")`, with strings and characters quoted, cut at 200 characters.
+  Ranges other than arrays, and functions, aren't sent, because formatting a range runs its code.
+- The calls sit in `debug(worlds)` blocks and behind `__ctfe`, so they work in `pure`, `nothrow`, `@nogc` and `@safe` functions, and stay out of code that runs while compiling.
+- After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
+
+The traced copy also imports `worlds_stdio` in place of `std.stdio`.
+Most programs build, so the traced copy is built first, and most builds compile once.
+If the copy's build prints anything, such as a deprecation, `main.d` is built too and its output is shown in place of the copy's, so the messages show the student's own lines.
+If the copy doesn't build, `main.d` is built as the student wrote it, so its errors describe the student's code.
+If `main.d` then builds, the build tries the copy with only the prints, and then keeps the plain program. `bin/run-program.sh` leaves out of `@launched` each feature that the program it runs doesn't have.
+Only `main.d` is traced. Unit tests, invariants and module constructors aren't.
 
 [test-runners]: https://github.com/exercism/docs/tree/main/building/tooling/test-runners
 [golden]: https://ro-che.info/articles/2017-12-04-golden-tests

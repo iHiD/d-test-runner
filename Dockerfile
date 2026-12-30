@@ -2,6 +2,10 @@ FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af6
 
 ARG DMD_VERSION=2.113.1
 
+# The RUN below builds the runner's tools with tools/build.sh, which uses DMD's
+# own frontend from the release's source, before it deletes the source.
+COPY tools /opt/test-runner/tools
+
 # install.sh verifies every download against the D keyring with gpg,
 # but silently skips verification if gpg is missing, so gpg is required here.
 #
@@ -22,6 +26,7 @@ RUN printf '%s\n' \
     printf '#!/bin/sh\nexec /opt/dlang/dmd-%s/linux/bin64/dmd "$@"\n' "${DMD_VERSION}" > /usr/bin/dmd && \
     chmod +x /usr/bin/dmd && \
     mv "/opt/dlang/dmd-${DMD_VERSION}/linux/bin64/dub" /usr/bin/dub && \
+    /opt/test-runner/tools/build.sh "/opt/dlang/dmd-${DMD_VERSION}/src" && \
     cd "/opt/dlang/dmd-${DMD_VERSION}" && \
     rm -rf html man src/dmd linux/bin32 linux/lib32 && \
     cd / && \
@@ -32,4 +37,7 @@ RUN printf '%s\n' \
 
 WORKDIR /opt/test-runner
 COPY . .
+# bin/build-program.sh links every program with program/worlds_errors.d.
+# Compiling it once here saves compiling it in each build.
+RUN dmd -c -g -of=tools/bin/worlds_errors.o program/worlds_errors.d
 ENTRYPOINT ["/opt/test-runner/bin/run.sh"]

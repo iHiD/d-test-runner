@@ -26,9 +26,13 @@ fi
 if [ -n "${INTEROP_CALLS:-}" ]; then
     exec 9> "${INTEROP_CALLS}"
     features='programs.stdout'
-    # bin/build-program.sh leaves the plain program when the copy that sends prints doesn't build.
-    [ -e "$1/.worlds-stdout/built" ] && features="${features}\tprograms.stdout_per_line"
-    printf "@launched\t${features}\n" >&9
+    # bin/build-program.sh leaves the plain program when the copies that send prints and lines don't build.
+    if [ -e "$1/.worlds-trace/built" ]; then
+        features="${features}\tprograms.stdout_per_line\tprograms.executed_lines"
+    elif [ -e "$1/.worlds-stdout/built" ]; then
+        features="${features}\tprograms.stdout_per_line"
+    fi
+    printf "@launched\t${features}\tprograms.structured_errors\n" >&9
 fi
 
 cd "$1" || exit 1
